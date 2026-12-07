@@ -1,0 +1,21 @@
+appId: com.tensorust.bagcheck
+---
+- runFlow:
+    when:
+      visible: ".*isn.t responding.*"
+    commands:
+      - tapOn: "Wait"
+- tapOn:
+    text: "Bags(, tab.*)?"
+- extendedWaitUntil:
+    visible: "What are your bags really worth?"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2500
+    optional: true
+- tapOn: "Connect wallet"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 6000
+    optional: true

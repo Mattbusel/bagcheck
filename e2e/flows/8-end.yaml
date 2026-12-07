@@ -1,0 +1,13 @@
+appId: com.tensorust.bagcheck
+---
+- runFlow:
+    when:
+      visible: ".*isn.t responding.*"
+    commands:
+      - tapOn: "Wait"
+- tapOn:
+    text: "Check(, tab.*)?"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 3000
+    optional: true

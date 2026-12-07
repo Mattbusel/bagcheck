@@ -1,0 +1,62 @@
+appId: com.tensorust.bagcheck
+---
+- runFlow:
+    when:
+      visible: ".*isn.t responding.*"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Check now"
+- extendedWaitUntil:
+    visible: ".*1 checked.*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 2000
+    optional: true
+- swipe:
+    start: 50%, 1%
+    end: 50%, 70%
+    duration: 600
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 4500
+    optional: true
+- back
+- tapOn:
+    text: "Check(, tab.*)?"
+- runFlow:
+    when:
+      notVisible: "Can you actually sell it?"
+    commands:
+      - tapOn:
+          text: "Check(, tab.*)?"
+- extendedWaitUntil:
+    visible: "Can you actually sell it?"
+    timeout: 20000
+- tapOn: "Mint address, pump.fun or Jupiter link"
+- inputText: "https://jup.ag/swap/USDC-Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 1500
+    optional: true
+- tapOn: "Check token"
+- extendedWaitUntil:
+    visible: "Hard to exit"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 4000
+    optional: true
+- scrollUntilVisible:
+    element: "What could stop your exit"
+    direction: DOWN
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 5000
+    optional: true
+- scroll
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 3000
+    optional: true

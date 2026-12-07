@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "lib/**",
+      "maxDuration": 30
+    }
+  },
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    }
+  ]
+}

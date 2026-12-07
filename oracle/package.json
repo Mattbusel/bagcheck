@@ -1,0 +1,19 @@
+{
+  "name": "bagcheck-oracle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Coingecko proxy for the Bagcheck Android app: keeps the API key off the phone and signs every answer with a post-quantum hybrid signature (qstate).",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node scripts/cli.js check",
+    "bags": "node scripts/cli.js bags"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@noble/post-quantum": "^0.7.1"
+  },
+  "license": "Apache-2.0"
+}

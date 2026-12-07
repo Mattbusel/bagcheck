@@ -1,0 +1,140 @@
+name: android
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "e2e/**"
+      - "**.md"
+      - "docs/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Publish the APK as a GitHub release with this tag (empty = no release)"
+        required: false
+        default: ""
+      apk_run_id:
+        description: "Skip the build and test the APK artifact from this earlier run id"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  oracle:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oracle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+
+  build:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.apk_run_id == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Type-check
+        run: npx tsc --noEmit
+      - name: Prebuild (official Expo config, no native code committed)
+        run: npx expo prebuild -p android --no-install --clean
+      - name: Gradle settings
+        run: |
+          printf '\norg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g\nreactNativeArchitectures=arm64-v8a,x86_64\n' >> android/gradle.properties
+          grep -n "inify\|shrinkResources" android/app/build.gradle android/gradle.properties || true
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package.json') }}
+      - name: Build release APK
+        run: cd android && ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Collect
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/bagcheck.apk
+          cp package-lock.json dist/package-lock.json
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bagcheck-apk
+          path: dist/
+
+  e2e:
+    needs: build
+    if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bagcheck-apk
+          path: dist
+          run-id: ${{ inputs.apk_run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Fake Wallet (Solana Mobile, prebuilt) and Maestro
+        run: |
+          curl -sSLf -o dist/fakewallet.apk https://github.com/solana-mobile/mobile-wallet-adapter/releases/download/v2.2.1/fakewallet-v1-release.apk
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+      - name: Emulator run (install, drive with Maestro, record the screen)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: bash e2e/run-demo.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-demo
+          path: e2e/out/
+          include-hidden-files: true
+
+  release:
+    needs: [build, e2e]
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bagcheck-apk
+          path: dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ inputs.release_tag }}" dist/bagcheck.apk \
+            --title "Bagcheck ${{ inputs.release_tag }}" \
+            --notes "Installable Android APK (release build, arm64-v8a + x86_64), built by GitHub Actions from this commit and tested on an Android 14 emulator with Solana Mobile's Fake Wallet (connect + Sign-In With Solana)."

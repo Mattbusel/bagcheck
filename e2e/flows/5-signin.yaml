@@ -1,0 +1,12 @@
+appId: com.tensorust.bagcheck
+---
+- runFlow:
+    when:
+      visible: ".*isn.t responding.*"
+    commands:
+      - tapOn: "Wait"
+- tapOn: "Sign in with wallet"
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 6000
+    optional: true

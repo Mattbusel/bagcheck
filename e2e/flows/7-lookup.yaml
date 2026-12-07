@@ -1,0 +1,33 @@
+appId: com.tensorust.bagcheck
+---
+- runFlow:
+    when:
+      visible: ".*isn.t responding.*"
+    commands:
+      - tapOn: "Wait"
+- scrollUntilVisible:
+    element: "Solana wallet address"
+    direction: DOWN
+- tapOn: "Solana wallet address"
+- inputText: "ERo5RiMfU5GcuWwmikUr6ZpcCGy79nmMrpmTak6DmDQG"
+- hideKeyboard
+- tapOn: "Look up wallet"
+- extendedWaitUntil:
+    visible: ".*If you sold every bag.*"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 3000
+    optional: true
+- scrollUntilVisible:
+    element: ".*If you sold every bag.*"
+    direction: DOWN
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 5000
+    optional: true
+- scroll
+- extendedWaitUntil:
+    visible: "__pause__"
+    timeout: 4000
+    optional: true
